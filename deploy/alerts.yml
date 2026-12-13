@@ -1,0 +1,14 @@
+route:
+  receiver: diagnostics
+  group_by: [env]
+  group_wait: 5s
+  group_interval: 5s
+  repeat_interval: 15m
+receivers:
+  - name: diagnostics
+    webhook_configs:
+      - url: http://platform:8000/api/alerts/webhook
+        send_resolved: true
+        http_config:
+          authorization:
+            credentials: local-alertmanager

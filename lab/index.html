@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CodeTrace · 靶场控制台</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;background:#f3f6f7;color:#183649}
+main{max-width:1080px;padding:32px;margin:auto}header{background:#123448;color:white}header main,.row,.sample{display:flex;align-items:center;justify-content:space-between;gap:13px;flex-wrap:wrap}
+header b{font-size:21px}header a{color:#bcdfdb}a{text-decoration:none;color:#08786e}h1{font-size:27px}p{color:#657987;line-height:1.7}button,.sample a{font:inherit;cursor:pointer;padding:11px 14px;border:none;border-radius:8px;color:white;background:#07786d}button:disabled{opacity:.5;cursor:wait}#reset{background:#ab4b23}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:15px;margin:21px 0}
+article,.sample{background:white;border:1px solid #dce5e8;border-radius:14px;padding:20px}article b{display:block;font:600 12px monospace;color:#08786e;margin-bottom:9px}article strong{font-size:17px}article p{min-height:50px}.sample{margin-bottom:8px}.sample a{background:#e5f3ef;color:#097367}#status{color:#08786e;font-weight:600}code{font-size:14px}.error{color:#aa4017}
+</style>
+<header><main><b>✈　CodeTrace　/　靶场控制台</b><a href="http://127.0.0.1:18080">诊断工作台 ↗</a></main></header>
+<main><div class="row"><h1>支付与出票实验</h1><button id="reset" onclick="triggerCase('reset')">停止负载并复位</button></div>
+<p>只操作本机模拟订单。切换版本会影响后续请求，复位保留已有订单、调查记录和知识。负载实验会持续约 45 秒。</p>
+<div id="status"></div><p class="error" id="error"></p>
+<div class="grid" id="cases"></div>
+<div class="row"><h2>本批订单</h2><a href="http://127.0.0.1:18080/#events" target="_blank">查看事件与通知 ↗</a></div>
+<div id="rows"></div></main>
+<script>
+const cases=[['NORMAL','正常购票','生成 APP 与 WEB 各一笔正常订单。'],['F1','调用超时','缩短订单端等待时间，核对出票侧记录。'],['K1','复用经验','F1 入库后换一笔新订单重新调查。'],['F3','渠道分支','对照 APP 和 WEB 的不同执行路径。'],['X1','下游延迟','保留正常代码，仅延长供应商处理时间。'],['CONTROL','正常负载对照','相同并发与速率，远程等待在事务外。'],['F2','连接池争用','事务内等待供应商，观察自动告警与归并。']]
+const el=id=>document.getElementById(id)
+for(const [id,title,detail] of cases){
+ const card=document.createElement('article')
+ card.innerHTML='<b>'+id+'</b><strong>'+title+'</strong><p>'+detail+'</p><button>运行实验 →</button>'
+ card.querySelector('button').onclick=()=>triggerCase(id);el('cases').append(card)
+}
+let busy=false
+async function refresh(){
+ try{
+ const data=await (await fetch('/lab/status')).json()
+ el('status').textContent=busy?'正在切换版本和生成订单…':'当前版本　'+data.case+'　·　'+(data.running?'持续发单中':'待命')+'　·　请求错误 '+data.errors
+ for(const b of document.querySelectorAll('article button'))b.disabled=busy||data.running
+ el('reset').disabled=busy
+ el('rows').replaceChildren()
+ for(const r of data.samples){
+  const line=document.createElement('div');line.className='sample'
+  const code=document.createElement('code');code.textContent=r.id+'　'+r.channel+'　'+r.state
+  const link=document.createElement('a');link.href='http://127.0.0.1:18080/?order='+encodeURIComponent(r.id);link.target='_blank';link.textContent='带入工作台 ↗'
+  line.append(code,link);el('rows').append(line)
+ }
+ }catch{el('status').textContent='控制台连接已中断'}
+}
+async function triggerCase(id){
+ busy=true;el('error').textContent='';refresh()
+ try{
+ const response=await fetch('/lab/'+(id==='reset'?id:'scenarios/'+id),{method:'POST',headers:{'X-Lab':'local'}})
+ if(!response.ok)throw Error((await response.json()).detail)
+ }catch(e){el('error').textContent=e.message}
+ finally{busy=false;refresh()}
+}
+refresh();setInterval(refresh,2000)
+</script></html>

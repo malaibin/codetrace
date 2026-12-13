@@ -1,0 +1,39 @@
+# ARM64 fallback using an Ubuntu runtime assembled from signed packages.
+services:
+  mysql:
+    image: codetrace-local:24
+    command: ["/bin/bash","/init-mysql"]
+    volumes:
+      - ./mysql.sh:/init-mysql:ro
+      - local-db:/var/lib/mysql
+  order:
+    image: codetrace-local:24
+  ticket:
+    image: codetrace-local:24
+  payment:
+    image: codetrace-local:24
+  prom:
+    image: codetrace-local:24
+    entrypoint: ["/usr/local/bin/prometheus"]
+    volumes:
+      - local-metrics:/prometheus
+  control:
+    build: !reset null
+    image: codetrace-local:24
+    environment:
+      PYTHONPATH: /deps
+    volumes:
+      - ../.cache/linux:/deps:ro
+    command: ["python3","-B","-m","uvicorn","control:app","--app-dir","lab","--host","0.0.0.0","--port","8001","--no-access-log"]
+  platform:
+    build: !reset null
+    image: codetrace-local:24
+    working_dir: /app
+    environment:
+      PYTHONPATH: /deps
+    volumes:
+      - ../.cache/linux:/deps:ro
+    command: ["python3","-B","-m","uvicorn","main:app","--host","0.0.0.0","--port","8000","--no-access-log"]
+volumes:
+  local-db:
+  local-metrics:

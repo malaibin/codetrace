@@ -1,0 +1,10 @@
+.cache/
+.run/
+.venv/
+.env
+*.pyc
+__pycache__/
+lab/target/
+web/node_modules/
+web/dist/
+.DS_Store

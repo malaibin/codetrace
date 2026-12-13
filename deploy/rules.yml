@@ -1,0 +1,11 @@
+groups:
+  - name: airline
+    rules:
+      - alert: TicketPoolStarved
+        expr: hikaricp_connections_active{service="ticket"} >= 4 and hikaricp_connections_pending{service="ticket"} > 0
+        for: 10s
+        labels: {severity: critical, env: demo}
+      - alert: OrderIssueFailures
+        expr: increase(ct_ticket_errors_total{service="order"}[30s]) / increase(ct_ticket_calls_total{service="order"}[30s]) > 0.3 and increase(ct_ticket_calls_total{service="order"}[30s]) >= 10
+        for: 10s
+        labels: {severity: critical, env: demo}

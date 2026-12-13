@@ -1,0 +1,1 @@
+<settings><localRepository>${user.dir}/.cache/mvcn</localRepository><mirrors><mirror><id>public</id><mirrorOf>central</mirrorOf><url>https://maven.aliyun.com/repository/central</url></mirror></mirrors></settings>

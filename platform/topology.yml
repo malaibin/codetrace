@@ -1,0 +1,3 @@
+order: {owner: 订单研发, calls: [payment, ticket], resources: [lab_order]}
+payment: {owner: 支付研发, calls: [order], resources: [lab_payment]}
+ticket: {owner: 出票研发, calls: [], resources: [lab_ticket, supplier]}

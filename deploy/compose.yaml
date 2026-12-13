@@ -1,0 +1,106 @@
+name: codetrace
+x-lab: &lab
+  image: eclipse-temurin:21-jre
+  mem_limit: 384m
+  command: ["java","-Xmx150m","-XX:ActiveProcessorCount=2","-Xss512k","-jar","/opt/lab.jar"]
+  depends_on:
+    mysql: {condition: service_healthy}
+  volumes:
+    - ../lab/target/lab.jar:/opt/lab.jar:ro
+    - ../.run/releases:/releases:ro
+    - ../.run/logs:/logs
+services:
+  mysql:
+    image: mysql:8.4
+    mem_limit: 512m
+    environment:
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    command: ["--performance-schema=OFF","--innodb-buffer-pool-size=96M","--max-connections=48"]
+    volumes: ["mysql:/var/lib/mysql","./init.sql:/docker-entrypoint-initdb.d/setup.sql:ro"]
+    healthcheck:
+      test: ["CMD","mysql","-h127.0.0.1","-ureader","-plocal-reader","-e","SELECT 1 FROM lab_ticket.evidence LIMIT 1"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+  order:
+    <<: *lab
+    ports: ["127.0.0.1:18101:8080"]
+    environment:
+      SERVICE: order
+      SPRING_DATASOURCE_USERNAME: order_svc
+      SPRING_DATASOURCE_PASSWORD: demo-order
+      SPRING_DATASOURCE_URL: "jdbc:mysql://mysql:3306/lab_order?allowPublicKeyRetrieval=true&useSSL=false&serverTimezone=UTC"
+  payment:
+    <<: *lab
+    ports: ["127.0.0.1:18102:8080"]
+    environment:
+      SERVICE: payment
+      SPRING_DATASOURCE_USERNAME: payment_svc
+      SPRING_DATASOURCE_PASSWORD: demo-payment
+      SPRING_DATASOURCE_URL: "jdbc:mysql://mysql:3306/lab_payment?allowPublicKeyRetrieval=true&useSSL=false&serverTimezone=UTC"
+  ticket:
+    <<: *lab
+    ports: ["127.0.0.1:18103:8080"]
+    environment:
+      SERVICE: ticket
+      SPRING_DATASOURCE_USERNAME: ticket_svc
+      SPRING_DATASOURCE_PASSWORD: demo-ticket
+      SPRING_DATASOURCE_URL: "jdbc:mysql://mysql:3306/lab_ticket?allowPublicKeyRetrieval=true&useSSL=false&serverTimezone=UTC"
+  prom:
+    image: prom/prometheus:v3.5.0
+    mem_limit: 352m
+    ports: ["127.0.0.1:19090:9090"]
+    volumes: ["./prometheus.yml:/etc/prometheus/prometheus.yml:ro","./rules.yml:/etc/prometheus/rules.yml:ro","metrics:/prometheus"]
+    command: ["--config.file=/etc/prometheus/prometheus.yml","--storage.tsdb.retention.time=24h","--storage.tsdb.path=/prometheus"]
+  alerts:
+    image: prom/alertmanager:v0.28.1
+    mem_limit: 160m
+    volumes: ["./alerts.yml:/etc/alertmanager/alertmanager.yml:ro"]
+    ports: ["127.0.0.1:19093:9093"]
+  mail:
+    image: axllent/mailpit:v1.27
+    mem_limit: 96m
+    ports: ["127.0.0.1:18025:8025"]
+  control:
+    build:
+      context: ../platform
+      args:
+        PIP_INDEX_URL: "${CT_PYPI:-https://mirrors.aliyun.com/pypi/simple}"
+    mem_limit: 156m
+    working_dir: /demo
+    ports: ["127.0.0.1:18081:8001"]
+    command: ["python","-B","-m","uvicorn","control:app","--app-dir","lab","--host","0.0.0.0","--port","8001","--no-access-log"]
+    environment:
+      INTERNAL_DNS: "1"
+    volumes:
+      - ../lab:/demo/lab:ro
+      - ../.run/releases:/demo/.run/releases
+      - ../.run/versions.json:/demo/.run/versions.json:ro
+      - ../.run/samples.jsonl:/demo/.run/samples.jsonl
+  platform:
+    build:
+      context: ../platform
+      args:
+        PIP_INDEX_URL: "${CT_PYPI:-https://mirrors.aliyun.com/pypi/simple}"
+    mem_limit: 768m
+    cpus: 1
+    ports: ["127.0.0.1:18080:8000"]
+    depends_on:
+      mysql: {condition: service_healthy}
+    environment:
+      MODEL_URL: ${MODEL_URL:-}
+      MODEL_NAME: ${MODEL_NAME:-}
+      MODEL_KEY: ${MODEL_KEY:-}
+      TOKENIZERS_PARALLELISM: "false"
+      OPENBLAS_NUM_THREADS: "1"
+    volumes:
+      - ../platform:/app:ro
+      - ../web/dist:/web:ro
+      - ../.cache/model:/model:ro
+      - ../.run/logs:/logs:ro
+      - ../.run/evidence:/evidence:ro
+      - state:/data
+volumes:
+  mysql:
+  metrics:
+  state:

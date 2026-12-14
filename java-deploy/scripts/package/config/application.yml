@@ -1,0 +1,33 @@
+# CodeTrace 测试服务器统一外部配置（4 个 Java 进程共用此文件）
+spring:
+  datasource:
+    url: "jdbc:mysql://172.22.16.21:3306/code-trace?createDatabaseIfNotExist=true&useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai"
+    username: "root"
+    password: "root@123!"
+    driver-class-name: "com.mysql.cj.jdbc.Driver"
+
+ct:
+  lab:
+    releases-dir: "./data/releases"
+    logs-dir: "./data/logs"
+    table-prefix: "ct_"
+    urls:
+      order: "http://127.0.0.1:18101"
+      payment: "http://127.0.0.1:18102"
+      ticket: "http://127.0.0.1:18103"
+
+  platform:
+    data-dir: "./data"
+    model-dir: "./data/model"
+    table-prefix: "ct_"
+    # 可选：填写外部访问地址（如 http://172.22.x.x:18080），用于告警通知里的跳转链接
+    public-url: ""
+    lab-urls:
+      order: "http://127.0.0.1:18101"
+      payment: "http://127.0.0.1:18102"
+      ticket: "http://127.0.0.1:18103"
+    llm:
+      url: "https://api.deepseek.com/chat/completions"
+      model: "deepseek-chat"
+      # 填入你的 DeepSeek API Key，或在启动前 export DEEPSEEK_API_KEY=sk-xxx
+      api-key: ""

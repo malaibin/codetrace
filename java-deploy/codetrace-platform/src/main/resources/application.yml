@@ -1,0 +1,30 @@
+server:
+  port: 18080
+
+spring:
+  main:
+    banner-mode: off
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      maximum-pool-size: 12
+      minimum-idle: 2
+
+ct:
+  platform:
+    data-dir: ./data
+    model-dir: ./data/model
+    table-prefix: ct_
+    public-url: ""
+    webhook-token: local-alertmanager
+    lab-urls:
+      order: http://127.0.0.1:18101
+      payment: http://127.0.0.1:18102
+      ticket: http://127.0.0.1:18103
+    llm:
+      url: https://api.deepseek.com/chat/completions
+      model: deepseek-chat
+      api-key: ""

@@ -3,6 +3,8 @@ import {ref,computed,onMounted,onUnmounted} from 'vue'
 import {Activity, ArrowUpRight, ArrowRight, BookOpen, Search, Check, CircleAlert, Plane, Radio, History, GitBranch, Send, FlaskConical, ChevronRight, Inbox, Database, Waypoints, ClipboardCheck, Clock3} from 'lucide-vue-next'
 type Row=Record<string,any>
 const nav=[['desk','诊断工作台',Activity],['events','事件中心',Radio],['knowledge','知识库',BookOpen]] as const
+const labUrl=(import.meta as any).env?.VITE_LAB_URL||'http://127.0.0.1:18081'
+const mailUrl=(import.meta as any).env?.VITE_MAIL_URL||'http://127.0.0.1:18025'
 const page=ref(location.hash.slice(1)||'desk'),overview=ref<Row>({orders:[],tasks:[],incidents:[],cards:[],subscriptions:[]})
 const selected=ref<Row>(),q=ref(''),searchText=ref(''),matches=ref<Row[]>(),warning=ref(''),tip=ref('')
 const section=ref('证据'),mode=ref('full'),busy=ref(false),mail=ref(''),follow=ref(false)
@@ -67,7 +69,7 @@ onUnmounted(()=>{removeEventListener('hashchange',sync);clearInterval(timer)})
 <template>
 <header><div class="wrap bar"><strong class="brand"><span class="logo"><Plane :size="21" fill="currentColor"/></span>CodeTrace</strong>
 <nav><a v-for="[id,title,icon] in nav" :key="id" :href="'#'+id" @click.prevent="navigate(id)" :class="{on:page===id}"><component :is="icon" :size="17"/>{{title}}<b v-if="id==='events'&&active">{{active}}</b></a></nav>
-<a class="lab" href="http://127.0.0.1:18081" target="_blank"><FlaskConical :size="16"/>靶场控制台<ArrowUpRight :size="14"/></a></div></header>
+<a class="lab" :href="labUrl" target="_blank"><FlaskConical :size="16"/>靶场控制台<ArrowUpRight :size="14"/></a></div></header>
 <main class="wrap">
 <div class="context"><span><i :class="{off:!overview.db}"></i> 本机靶场　 /　 航空零售　 /　 支付与出票</span>
 <span class="flex"><Database :size="14"/>{{overview.vector?'向量库已连接':'向量库不可用'}}　·　{{overview.model||'规则模式 · 未配置模型'}}</span></div>
@@ -114,7 +116,7 @@ onUnmounted(()=>{removeEventListener('hashchange',sync);clearInterval(timer)})
 <article v-else class="panel empty"><Waypoints :size="42"/><h2>选择一笔订单开始调查</h2><p>这里将展示支付、出票和运行版本证据。</p></article>
 </div></template>
 <template v-else-if="page==='events'">
-<div class="title"><h1>事件中心</h1><a href="http://127.0.0.1:18025" target="_blank" class="primary"><Inbox :size="16"/>本地邮箱</a></div>
+<div class="title"><h1>事件中心</h1><a :href="mailUrl" target="_blank" class="primary"><Inbox :size="16"/>通知邮箱</a></div>
 <div class="panel body"><h3><Radio/>告警订阅</h3><form @submit.prevent="subscribe(mail,true)" class="ask"><input required type="email" placeholder="订阅地址，如 ops@example.invalid" v-model="mail"><button class="primary">添加订阅</button></form><div class="samples dark"><button v-for="sub in overview.subscriptions" :key="sub.recipient" @click="subscribe(sub.recipient,!sub.enabled)">{{sub.recipient}} · {{sub.enabled?'停用':'启用'}}</button></div></div>
 <p v-if="!overview.incidents.length" class="empty">暂无事件，可从靶场控制台发起连接池实验。</p>
 <article class="panel body" v-for="i in overview.incidents" :key="i.id">

@@ -8,3 +8,13 @@ lab/target/
 web/node_modules/
 web/dist/
 .DS_Store
+java-deploy/dist/
+java-deploy/*/target/
+java-deploy/codetrace-platform/src/main/resources/static/assets/
+java-deploy/codetrace-platform/src/main/resources/static/index.html
+*.mp4
+*.mov
+*.mkv
+*.avi
+*.webm
+

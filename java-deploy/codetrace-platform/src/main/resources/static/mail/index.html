@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CodeTrace · 通知收件箱</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;background:#f3f6f7;color:#183649}
+main{max-width:960px;padding:32px;margin:auto}header{background:#123448;color:white}header main,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header b{font-size:21px}header a{color:#bcdfdb;text-decoration:none}h1{font-size:26px;margin:0}
+.msg{background:white;border:1px solid #dce5e8;border-radius:14px;padding:20px;margin:14px 0}
+.meta{color:#657987;font-size:13px;margin:6px 0 12px}pre{margin:0;padding:12px;background:#f6f9fa;border-radius:8px;white-space:pre-wrap;line-height:1.6;font:13px ui-monospace,SFMono-Regular,Menlo,monospace}
+.badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;background:#e5f3ef;color:#08786e;font-weight:600}
+.empty{background:white;border:1px dashed #c5d4da;border-radius:14px;padding:36px;text-align:center;color:#657987;margin-top:20px}
+</style>
+<header><main><b>✈　CodeTrace　/　模拟通知收件箱</b><div class="row"><a href="/lab/" target="_blank">靶场控制台 ↗</a><a href="/#events">返回事件中心 ↗</a></div></main></header>
+<main>
+<div class="row"><h1>告警与恢复通知</h1><span id="count" style="color:#657987"></span></div>
+<div id="list"></div>
+</main>
+<script>
+const fmt=s=>new Date(s*1000).toLocaleString('zh-CN',{hour12:false,timeZone:'Asia/Shanghai'})
+async function load(){
+  try{
+    const rows=await (await fetch('/api/mail')).json()
+    document.getElementById('count').textContent='共 '+rows.length+' 封通知（每 3 秒自动刷新）'
+    const box=document.getElementById('list')
+    if(!rows.length){box.innerHTML='<div class="empty">暂无通知邮件。可在靶场发起 F2 连接池争用实验触发自动告警通知。</div>';return}
+    box.replaceChildren()
+    for(const m of rows){
+      const card=document.createElement('article');card.className='msg'
+      card.innerHTML=`<div class="row"><strong>CodeTrace · 事件 #${m.incident} · ${m.phase}</strong><span class="badge">${m.status==='sent'?'已送达':m.status}</span></div>`+
+        `<div class="meta">收件人：${m.recipient}　·　时间：${fmt(m.created)}</div>`+
+        `<pre></pre>`
+      card.querySelector('pre').textContent=m.body
+      box.append(card)
+    }
+  }catch{}
+}
+load();setInterval(load,3000)
+</script></html>
